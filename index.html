@@ -8,10 +8,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#EDF1F5;--sf:#fff;--ink:#14202B;--mut:#64748B;--ln:#D8E0E8;--ac:#2F5BEA;--up:#0E8A5F;--dn:#C8344B;--upbg:#E3F5EC;--dnbg:#FBE8EB;
+:root{--bg:#070B10;--sf:#0D141B;--ink:#F2F5F7;--mut:#8593A1;--ln:#1B2631;--ac:#4FB848;--up:#4FD05A;--dn:#FF5C5C;--upbg:#10301F;--dnbg:#38191F;color-scheme:dark;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0E151C;--sf:#16212B;--ink:#E6EDF3;--mut:#8A9AAB;--ln:#27343F;--ac:#6F93FF;--up:#38C48D;--dn:#FF6B81;--upbg:#12332A;--dnbg:#3A1C25}}
-:root[data-theme="dark"]{--bg:#0E151C;--sf:#16212B;--ink:#E6EDF3;--mut:#8A9AAB;--ln:#27343F;--ac:#6F93FF;--up:#38C48D;--dn:#FF6B81;--upbg:#12332A;--dnbg:#3A1C25}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif}
@@ -34,7 +32,7 @@ input,select,textarea,button{font:inherit;color:var(--ink)}
 input,select,textarea{width:100%;padding:8px 9px;border:1px solid var(--ln);border-radius:7px;background:var(--bg)}
 input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
 button{cursor:pointer;border:1px solid var(--ln);background:var(--sf);border-radius:7px;padding:8px 12px}
-button.p{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:500}
+button.p{background:var(--ac);border-color:var(--ac);color:#04120A;font-weight:600}
 button.x{color:var(--dn);padding:3px 8px}
 .tabs{display:flex;gap:4px;margin-bottom:12px;border-bottom:1px solid var(--ln)}
 .tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--mut)}
@@ -49,18 +47,31 @@ td.n,th.n{text-align:right}
 .empty{color:var(--mut);padding:16px 0;text-align:center}
 svg{width:100%;height:auto;display:block}
 @media(max-width:720px){.hero{grid-template-columns:1fr}}
+
+body{background:radial-gradient(900px 520px at 88% -8%,#11284A 0,transparent 60%),var(--bg);background-attachment:fixed}
+.brand{display:flex;align-items:center;gap:10px}.brand svg{width:40px;height:40px}
+h1{font-size:20px;letter-spacing:.14em;font-weight:600}.tg{display:block;color:var(--up);font-size:12px}
+.intro{margin:6px 0 18px}.eb{color:var(--up);font-size:12px;letter-spacing:.08em;font-weight:500;margin-bottom:6px}
+.hd{font-size:clamp(30px,6vw,46px);line-height:1.1;font-weight:600;margin:0 0 8px;letter-spacing:-.01em}.hd span{color:var(--up)}
+.intro p{margin:0;color:var(--mut);max-width:520px}
+.card,.st{background:linear-gradient(180deg,#0F1720,#0B1118);border-radius:12px}
+.bal{background:linear-gradient(155deg,#12351F,#0B141C 70%)!important;border:1px solid #1F4A2C;color:var(--ink)!important;border-radius:12px!important}
+.bal .big{color:var(--up)}
+button:hover{border-color:var(--up)}button.p:hover{filter:brightness(1.1)}
 </style>
 </head>
 <body>
 <div class="w">
 <header>
-  <h1>Jurnal Trading</h1>
+  <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="4" y="24" width="7" height="12" rx="1.5" fill="#4FB848"/><rect x="15" y="16" width="7" height="20" rx="1.5" fill="#4FB848"/><rect x="26" y="9" width="7" height="27" rx="1.5" fill="#4FB848"/><polyline points="4,16 15,8 22,12 35,3" fill="none" stroke="#4FD05A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><div><h1>JURNAL TRADING</h1><span class="tg">Catat rapi. Evaluasi cepat.</span></div></div>
   <div class="row">
-    <select id="cur" aria-label="Mata uang" style="width:auto"><option value="IDR">Rp (IDR)</option><option value="USD">$ (USD)</option></select>
+    <select id="cur" aria-label="Mata uang" style="width:auto"><option value="IDR">Rp - IDR</option><option value="USD">$ - USD</option><option value="USC">USC (cent)</option><option value="USDT">USDT</option><option value="EUR">€ - EUR</option><option value="GBP">£ - GBP</option><option value="SGD">S$ - SGD</option><option value="MYR">RM - MYR</option><option value="AUD">A$ - AUD</option><option value="JPY">¥ - JPY</option></select>
     <button id="exp">Ekspor CSV</button>
     <button id="rst">Reset data</button>
   </div>
 </header>
+
+<section class="intro"><div class="eb">DIBUAT UNTUK TRADER</div><h2 class="hd">Catat. Evaluasi. <span>Berkembang.</span></h2><p>Masukkan modal dan transaksi, rekap otomatis terhitung. Bisa impor dari foto atau statement.</p></section>
 
 <div class="hero">
   <div class="bal"><small>Saldo saat ini</small><div class="big" id="bal">-</div><small id="balsub"></small></div>
@@ -131,7 +142,7 @@ var today=new Date().toISOString().slice(0,10);
 $("t-date").value=today;$("c-date").value=today;$("cur").value=S.cur;
 function esc(s){var d=document.createElement("div");d.textContent=s==null?"":s;return d.innerHTML}
 function fmt(n,sign){
-  var o=new Intl.NumberFormat(S.cur==="IDR"?"id-ID":"en-US",{style:"currency",currency:S.cur,maximumFractionDigits:S.cur==="IDR"?0:2}).format(Math.abs(n));
+  var X={USC:"USC",USDT:"USDT"},Z={IDR:1,JPY:1},o=X[S.cur]?new Intl.NumberFormat("en-US",{maximumFractionDigits:2}).format(Math.abs(n))+" "+X[S.cur]:new Intl.NumberFormat(S.cur==="IDR"?"id-ID":"en-US",{style:"currency",currency:S.cur,maximumFractionDigits:Z[S.cur]?0:2}).format(Math.abs(n));
   return (n<0?"-":(sign&&n>0?"+":""))+o}
 function cls(n){return n>0?"up":(n<0?"dn":"")}
 function num(id){var v=parseFloat($(id).value);return isNaN(v)?null:v}
