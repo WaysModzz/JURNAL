@@ -19,7 +19,7 @@ h1{font-size:19px;letter-spacing:.14em;font-weight:600;margin:0}
 h2{font-size:16px;margin:0 0 10px;font-weight:600}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .card{background:linear-gradient(180deg,#0F1720,#0B1118);border:1px solid var(--ln);border-radius:12px;padding:14px;margin-bottom:14px}
-.hero{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr;gap:10px;margin-bottom:14px}
+.hero{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr 1.2fr;gap:10px;margin-bottom:14px}
 .bal{background:linear-gradient(155deg,#12351F,#0B141C 70%);border:1px solid #1F4A2C;border-radius:12px;padding:14px}
 .st{background:linear-gradient(180deg,#0F1720,#0B1118);border:1px solid var(--ln);border-radius:12px;padding:14px}
 small,.mut{color:var(--mut);font-size:12px}
@@ -69,6 +69,7 @@ th{color:var(--mut);font-weight:500;font-size:12px}
   <div class="st"><small>Profit hari ini</small><div class="big" id="tday">-</div><small id="tdayp"></small><div class="idr" id="tday-idr"></div></div>
   <div class="st"><small>Total profit</small><div class="big" id="ttot">-</div><small id="ttotp"></small><div class="idr" id="ttot-idr"></div></div>
   <div class="st"><small>Win rate</small><div class="big" id="wr">-</div><small id="wrs"></small></div>
+  <div class="st" id="st-idr" hidden><small>Saldo dalam Rupiah</small><div class="big" id="idr-big" style="font-size:19px;word-break:break-word">-</div><small id="idr-sub"></small></div>
 </div>
 
 <div class="card">
@@ -150,7 +151,7 @@ $("add-t").onclick=function(){
   S.trades.push({id:Date.now(),date:$("t-date").value,pair:$("t-pair").value.trim().toUpperCase(),dir:parseInt($("t-dir").value),
     entry:num("t-entry"),tp:num("t-tp"),sl:num("t-sl"),pnl:res==="win"?a:res==="loss"?-a:0,note:$("t-note").value.trim()});
   ["t-pair","t-entry","t-tp","t-sl","t-amt","t-note"].forEach(function(i){$(i).value=""});$("info").innerHTML="";save();render()};
-$("cur").onchange=function(){S.cur=this.value;save();render()};
+$("cur").onchange=function(){S.cur=this.value;save();render();autoFx()};
 $("rst").onclick=function(){if(confirm("Hapus semua data? Tidak bisa dibatalkan.")){S={cur:S.cur,cash:[],trades:[]};save();render()}};
 $("exp").onclick=function(){
   var r=[["Tanggal","Aset","Arah","Entry","TP","SL","P/L","Catatan"]];
@@ -192,17 +193,21 @@ function FB(){return (S.cur==="USC"||S.cur==="USDT")?"USD":S.cur}
 function fac(){if(S.cur==="IDR")return null;var r=(S.rates||{})[FB()];return r>0?r/(S.cur==="USC"?100:1):0}
 function idr(n,sg){return "≈ "+(n<0?"-":(sg&&n>0?"+":""))+new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(Math.abs(n)*fac())}
 function fx(){
-  var on=S.cur!=="IDR",f=fac();$("fx").hidden=!on;
+  var on=S.cur!=="IDR",f=fac();$("fx").hidden=!on;$("st-idr").hidden=!on;
   if(!on){["bal-idr","tday-idr","ttot-idr"].forEach(function(i){$(i).textContent=""});return}
   $("fx-l").textContent="1 "+FB()+" = Rp";
   if(document.activeElement!==$("fx-r"))$("fx-r").value=(S.rates&&S.rates[FB()])||"";
-  if(!f){$("bal-idr").textContent="Isi kurs di atas untuk melihat nilai Rupiah";$("tday-idr").textContent="";$("ttot-idr").textContent="";return}
+  if(!f){$("idr-big").textContent="-";$("idr-sub").textContent=$("fx-m").textContent==="Mengambil kurs..."?"Mengambil kurs...":"Isi kurs di atas";$("bal-idr").textContent="Isi kurs di atas untuk melihat nilai Rupiah";$("tday-idr").textContent="";$("ttot-idr").textContent="";return}
+  $("idr-big").textContent=idr(V.bal).replace("≈ ","");$("idr-sub").textContent="1 "+S.cur+" = Rp "+new Intl.NumberFormat("id-ID",{maximumFractionDigits:2}).format(f);
   $("bal-idr").textContent=idr(V.bal);$("tday-idr").textContent=idr(V.td,1);$("ttot-idr").textContent=idr(V.tot,1)}
-$("fx-r").oninput=function(){S.rates=S.rates||{};S.rates[FB()]=parseFloat(this.value)||0;save();fx()};
-$("fx-b").onclick=function(){var m=$("fx-m");m.textContent="Mengambil kurs...";
-  fetch("https://open.er-api.com/v6/latest/USD").then(function(r){return r.json()}).then(function(j){var R=j.rates;if(!R||!R.IDR||!R[FB()])throw 0;
-    S.rates=S.rates||{};S.rates[FB()]=Math.round(R.IDR/R[FB()]*100)/100;save();$("fx-r").value=S.rates[FB()];fx();m.textContent="Kurs diperbarui dari open.er-api.com. Nilai Rupiah hanya perkiraan."})
-  .catch(function(){m.textContent="Gagal mengambil kurs otomatis. Isi kurs secara manual."})};
+$("fx-r").oninput=function(){S.rates=S.rates||{};S.rates[FB()]=parseFloat(this.value)||0;S.ratesAt=S.ratesAt||{};S.ratesAt[FB()]=Date.now();save();fx()};
+function pull(){var m=$("fx-m"),b=FB();if(S.cur==="IDR")return;m.textContent="Mengambil kurs...";fx();
+  fetch("https://open.er-api.com/v6/latest/USD").then(function(r){return r.json()}).then(function(j){var R=j.rates;if(!R||!R.IDR||!R[b])throw 0;
+    S.rates=S.rates||{};S.rates[b]=Math.round(R.IDR/R[b]*100)/100;S.ratesAt=S.ratesAt||{};S.ratesAt[b]=Date.now();save();
+    m.textContent="Kurs otomatis dari open.er-api.com, diperbarui "+new Date().toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})+". Nilai Rupiah hanya perkiraan.";render()})
+  .catch(function(){m.textContent=(S.rates&&S.rates[b])?"Gagal memperbarui kurs, memakai kurs tersimpan.":"Gagal mengambil kurs otomatis. Isi kurs secara manual.";fx()})}
+$("fx-b").onclick=pull;
+function autoFx(){if(S.cur==="IDR")return;var b=FB(),t=(S.ratesAt||{})[b]||0;if(!(S.rates&&S.rates[b])||Date.now()-t>6*3600e3)pull()}
 
 /* rekening koran */
 var MN=["JAN","FEB","MAR","APR","MEI","JUN","JUL","AGU","SEP","OKT","NOV","DES"],MF=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
@@ -266,7 +271,7 @@ $("s-dl").onclick=function(){var m=smSel.value;if(!m)return;
     var url=draw(m).toDataURL("image/png");
     $("stm-img").innerHTML="<small>Pratinjau rekening koran. Jika unduhan tidak mulai, tekan lama gambar lalu simpan.</small><img alt='Rekening koran "+ml(m)+"' src='"+url+"' style='width:100%;max-width:440px;display:block;margin-top:6px;border-radius:8px'>";
     try{var a=document.createElement("a");a.href=url;a.download="rekening-koran-"+m+".png";document.body.appendChild(a);a.click();a.remove()}catch(e){}})};
-render();
+render();autoFx();
 })();
 </script>
 </body>
