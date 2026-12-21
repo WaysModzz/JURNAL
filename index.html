@@ -45,6 +45,7 @@ th{color:var(--mut);font-weight:500;font-size:12px}
 .empty{color:var(--mut);padding:14px 0;text-align:center}
 #info{margin-top:8px;font-size:13px;color:var(--mut);min-height:20px}
 @media(max-width:760px){.hero{grid-template-columns:1fr 1fr}.bal{grid-column:1/-1}}
+.idr{font-size:13px;color:var(--mut);margin-top:2px;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -58,10 +59,15 @@ th{color:var(--mut);font-weight:500;font-size:12px}
   </div>
 </header>
 
+<div class="card" id="fx" hidden>
+  <div class="row"><label for="fx-r" id="fx-l" style="margin:0">1 USD = Rp</label><input type="number" inputmode="decimal" step="any" id="fx-r" style="width:150px" placeholder="isi kurs"><button id="fx-b">Ambil kurs terbaru</button></div>
+  <small id="fx-m" style="display:block;margin-top:6px">Nilai Rupiah hanya perkiraan dari kurs yang kamu isi.</small>
+</div>
+
 <div class="hero">
-  <div class="bal"><small>Saldo saat ini</small><div class="big" id="bal">-</div><small id="cap"></small></div>
-  <div class="st"><small>Profit hari ini</small><div class="big" id="tday">-</div><small id="tdayp"></small></div>
-  <div class="st"><small>Total profit</small><div class="big" id="ttot">-</div><small id="ttotp"></small></div>
+  <div class="bal"><small>Saldo saat ini</small><div class="big" id="bal">-</div><small id="cap"></small><div class="idr" id="bal-idr"></div></div>
+  <div class="st"><small>Profit hari ini</small><div class="big" id="tday">-</div><small id="tdayp"></small><div class="idr" id="tday-idr"></div></div>
+  <div class="st"><small>Total profit</small><div class="big" id="ttot">-</div><small id="ttotp"></small><div class="idr" id="ttot-idr"></div></div>
   <div class="st"><small>Win rate</small><div class="big" id="wr">-</div><small id="wrs"></small></div>
 </div>
 
@@ -158,7 +164,7 @@ document.addEventListener("click",function(e){var b=e.target.closest("[data-del]
 function render(){
   var today=ld(),cap=inv("9999-12-31"),tot=0,w=0,l=0,td=0,tdn=0;
   S.trades.forEach(function(t){tot+=t.pnl;if(t.pnl>0)w++;else if(t.pnl<0)l++;if(t.date===today){td+=t.pnl;tdn++}});
-  var n=S.trades.length,ci=inv(today);
+  var n=S.trades.length,ci=inv(today);V={bal:cap+tot,td:td,tot:tot};
   $("bal").textContent=fmt(cap+tot);$("cap").textContent="Modal & deposit: "+fmt(cap);
   $("tday").textContent=fmt(td,1);$("tday").className="big "+cls(td);$("tdayp").textContent=tdn?(ci>0?pct(td/ci*100)+" dari modal":tdn+" posisi"):"Belum ada posisi hari ini";
   $("ttot").textContent=fmt(tot,1);$("ttot").className="big "+cls(tot);$("ttotp").textContent=cap>0?pct(tot/cap*100)+" dari modal":"Isi modal dulu";
@@ -177,8 +183,26 @@ function render(){
   $("hist").innerHTML=tr.length?"<table><thead><tr><th>Tanggal</th><th>Aset</th><th>Arah</th><th class='n'>Entry</th><th class='n'>TP</th><th class='n'>SL</th><th class='n'>R:R</th><th class='n'>P/L</th><th>Catatan</th><th></th></tr></thead><tbody>"+tr.map(function(t){
     var e=t.entry==null?t.inp:t.entry,r=rr({entry:e,tp:t.tp,sl:t.sl}),f=function(v){return v==null?"-":esc(v)};
     return "<tr><td>"+esc(t.date)+"</td><td>"+f(t.pair||null)+"</td><td><span class='tag "+(t.dir>0?"up":"dn")+"'>"+(t.dir>0?"Buy":"Sell")+"</span></td><td class='n'>"+f(e)+"</td><td class='n'>"+f(t.tp)+"</td><td class='n'>"+f(t.sl)+"</td><td class='n'>"+(r?"1:"+r.toFixed(2):"-")+"</td><td class='n "+cls(t.pnl)+"'>"+fmt(t.pnl,1)+"</td><td>"+esc(t.note)+"</td><td><button class='x' data-del='t"+t.id+"'>Hapus</button></td></tr>"}).join("")+"</tbody></table>":"<div class='empty'>Belum ada posisi. Catat posisi pertamamu di atas.</div>";
-stm();
+fx();stm();
 }
+
+/* kurs ke rupiah */
+var V={bal:0,td:0,tot:0};
+function FB(){return (S.cur==="USC"||S.cur==="USDT")?"USD":S.cur}
+function fac(){if(S.cur==="IDR")return null;var r=(S.rates||{})[FB()];return r>0?r/(S.cur==="USC"?100:1):0}
+function idr(n,sg){return "≈ "+(n<0?"-":(sg&&n>0?"+":""))+new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(Math.abs(n)*fac())}
+function fx(){
+  var on=S.cur!=="IDR",f=fac();$("fx").hidden=!on;
+  if(!on){["bal-idr","tday-idr","ttot-idr"].forEach(function(i){$(i).textContent=""});return}
+  $("fx-l").textContent="1 "+FB()+" = Rp";
+  if(document.activeElement!==$("fx-r"))$("fx-r").value=(S.rates&&S.rates[FB()])||"";
+  if(!f){$("bal-idr").textContent="Isi kurs di atas untuk melihat nilai Rupiah";$("tday-idr").textContent="";$("ttot-idr").textContent="";return}
+  $("bal-idr").textContent=idr(V.bal);$("tday-idr").textContent=idr(V.td,1);$("ttot-idr").textContent=idr(V.tot,1)}
+$("fx-r").oninput=function(){S.rates=S.rates||{};S.rates[FB()]=parseFloat(this.value)||0;save();fx()};
+$("fx-b").onclick=function(){var m=$("fx-m");m.textContent="Mengambil kurs...";
+  fetch("https://open.er-api.com/v6/latest/USD").then(function(r){return r.json()}).then(function(j){var R=j.rates;if(!R||!R.IDR||!R[FB()])throw 0;
+    S.rates=S.rates||{};S.rates[FB()]=Math.round(R.IDR/R[FB()]*100)/100;save();$("fx-r").value=S.rates[FB()];fx();m.textContent="Kurs diperbarui dari open.er-api.com. Nilai Rupiah hanya perkiraan."})
+  .catch(function(){m.textContent="Gagal mengambil kurs otomatis. Isi kurs secara manual."})};
 
 /* rekening koran */
 var MN=["JAN","FEB","MAR","APR","MEI","JUN","JUL","AGU","SEP","OKT","NOV","DES"],MF=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
